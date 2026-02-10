@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lanka Horoscope - 100% Accurate</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        midnight: '#0f172a',
+                        spiritual: '#4c1d95',
+                        gold: '#fbbf24',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Merriweather', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <script src="https://unpkg.com/dexie@3.2.4/dist/dexie.js"></script>
+
+   <style>
+    body { font-family: 'Inter', sans-serif; }
+    
+    /* Main Chart Container */
+    .si-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: repeat(4, 1fr);
+        border: 2px solid #fbbf24; /* Gold Border */
+        aspect-ratio: 1;
+        background-color: #0f172a; /* Dark Midnight Blue */
+        max-width: 420px; /* චාට් එකේ උපරිම විශාලත්වය */
+        margin: 0 auto;
+        position: relative;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Individual Cells */
+    .si-cell {
+        border: 1px solid #334155; /* Slate-700 Border */
+        color: #e2e8f0;
+        min-height: 70px; /* කොටුවක අවම උස */
+        position: relative;
+        transition: background-color 0.2s;
+        z-index: 1;
+    }
+    
+    /* Diagonal Lines Logic (Optional - පින්තූරෙ විදිහට ඉරි කෑලි ඕන නම්) */
+    .si-cell::before {
+        content: "";
+        position: absolute;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: linear-gradient(to top right, transparent 49%, #334155 50%, transparent 51%);
+        opacity: 0.3;
+        pointer-events: none;
+        z-index: -1;
+    }
+    /* මැද කොටු වලට ඉරි අවශ්‍ය නැත */
+    .sign-2::before, .sign-5::before, .sign-8::before, .sign-11::before { display: none; }
+
+
+    .si-cell:hover {
+        background-color: #1e293b; /* Hover effect */
+    }
+
+    /* Center Info Box */
+    .si-center {
+        grid-column: 2 / span 2;
+        grid-row: 2 / span 2;
+        border: 1px solid #fbbf24; /* Gold border inner */
+        background-color: #1e293b;
+        z-index: 10;
+        box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+    }
+
+    /* South Indian Chart Positions */
+    /* 1 = මේෂ (Aries), 2 = වෘෂභ (Taurus)... */
+    
+    /* Top Row */
+    .sign-12 { grid-area: 1 / 1 / 2 / 2; border-right: none; border-bottom: none; } 
+    .sign-1  { grid-area: 1 / 2 / 2 / 3; border-right: none; border-bottom: none; } 
+    .sign-2  { grid-area: 1 / 3 / 2 / 4; border-right: none; border-bottom: none; } 
+    .sign-3  { grid-area: 1 / 4 / 2 / 5; border-bottom: none; } 
+    
+    /* Right Column */
+    .sign-4  { grid-area: 2 / 4 / 3 / 5; border-bottom: none; } 
+    .sign-5  { grid-area: 3 / 4 / 4 / 5; border-bottom: none; } 
+    
+    /* Bottom Row */
+    .sign-6  { grid-area: 4 / 4 / 5 / 5; } 
+    .sign-7  { grid-area: 4 / 3 / 5 / 4; border-right: none; } 
+    .sign-8  { grid-area: 4 / 2 / 5 / 3; border-right: none; } 
+    .sign-9  { grid-area: 4 / 1 / 5 / 2; border-right: none; } 
+    
+    /* Left Column */
+    .sign-10 { grid-area: 3 / 1 / 4 / 2; border-top: none; border-right: none;} 
+    .sign-11 { grid-area: 2 / 1 / 3 / 2; border-top: none; border-right: none;} 
+
+</style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen pb-10">
+
+    <nav class="w-full bg-slate-900/95 backdrop-blur border-b border-slate-700 fixed top-0 z-50 px-4 py-3 flex items-center justify-between shadow-lg">
+        <div class="flex items-center gap-3">
+            <div class="p-2 bg-slate-800 rounded-full border border-slate-600">
+                <i data-lucide="moon" class="text-gold w-5 h-5"></i>
+            </div>
+            <h1 class="text-xl font-serif text-gold tracking-wide">Lanka Horoscope</h1>
+        </div>
+    </nav>
+
+    <main class="pt-24 px-4 max-w-7xl mx-auto">
+        
+        <div id="input-section" class="max-w-2xl mx-auto bg-slate-800/80 backdrop-blur border border-slate-700 p-6 md:p-8 rounded-2xl shadow-2xl transition-all">
+            <h2 class="text-2xl font-serif text-white mb-6 text-center border-b border-slate-700 pb-4">Birth Details</h2>
+            
+            <form id="horoscope-form" class="space-y-5">
+                <div>
+                    <label class="text-slate-400 text-sm font-medium mb-1 block">Full Name</label>
+                    <input type="text" id="name" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 text-white focus:border-gold focus:ring-1 focus:ring-gold outline-none transition-colors" placeholder="e.g. Sumanasiri" required>
+                </div>
+
+                <div>
+                    <label class="text-slate-400 text-sm font-medium mb-1 block">Country</label>
+                    <select id="country" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 text-white focus:border-gold outline-none cursor-pointer">
+                        <option value="Sri Lanka">Sri Lanka (Standard +5.30)</option>
+                        <option value="India">India (IST +5.30)</option>
+                        <option value="Other">Other (UTC)</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-slate-400 text-sm font-medium mb-1 block">Date of Birth</label>
+                        <input type="date" id="dob" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 text-white focus:border-gold outline-none cursor-pointer" required>
+                    </div>
+                    <div>
+                        <label class="text-slate-400 text-sm font-medium mb-1 block">Time (24h Format)</label>
+                        <input type="time" id="tob" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 text-white focus:border-gold outline-none cursor-pointer" required>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-slate-400 text-sm font-medium mb-1 block">City (For Precise Lagna)</label>
+                    <div class="relative">
+                        <input type="text" id="city-search" placeholder="Type city name (e.g. Colombo)..." class="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 text-white focus:border-gold outline-none" autocomplete="off">
+                        <ul id="city-list" class="hidden bg-slate-800 border border-slate-600 absolute w-full z-20 max-h-60 overflow-y-auto rounded-lg mt-1 shadow-2xl"></ul>
+                        
+                        <input type="hidden" id="selected-lat" value="6.9271">
+                        <input type="hidden" id="selected-lng" value="79.8612">
+                    </div>
+                </div>
+                
+                <button type="submit" class="w-full bg-gradient-to-r from-spiritual to-indigo-900 hover:from-indigo-800 py-4 rounded-xl text-gold font-bold shadow-lg mt-4 transition transform hover:scale-[1.01] flex items-center justify-center gap-2">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i> Generate Horoscope
+                </button>
+            </form>
+        </div>
+
+        <div id="results-section" class="hidden mt-8 animate-fade-in">
+            <div class="flex flex-col xl:flex-row gap-8">
+                
+                <div class="flex-1 space-y-8">
+                    <div class="bg-slate-800/60 p-4 md:p-6 rounded-2xl border border-slate-700">
+                        <h3 class="text-center text-gold mb-6 font-serif text-lg">ලග්නය</h3>
+                        <div id="rashi-chart" class="si-grid mx-auto"></div>
+                    </div>
+                    
+                    <div class="bg-slate-800/60 p-4 md:p-6 rounded-2xl border border-slate-700">
+                        <h3 class="text-center text-gold mb-6 font-serif text-lg">නවාංශකය (D9)</h3>
+                        <div id="navamsa-chart" class="si-grid mx-auto"></div>
+                    </div>
+                </div>
+                
+                <div class="w-full xl:w-96 bg-slate-800/80 p-6 rounded-2xl border border-slate-600 h-fit shadow-xl sticky top-24">
+                    <div class="mb-6">
+                        <h2 id="res-name" class="text-2xl font-bold text-white mb-1"></h2>
+                        <div class="flex flex-col text-sm text-slate-400">
+                            <span id="res-datetime"></span>
+                            <span id="res-timezone" class="text-xs text-slate-500 font-mono mt-1"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-slate-700/30 rounded-xl p-4 mb-6 border border-slate-600/50">
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="text-gray-300 text-sm">ලග්නය (Ascendant)</span>
+                            <span id="res-lagna" class="text-gold font-bold"></span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-300 text-sm">Nakshatra</span>
+                            <span id="res-nakshatra" class="text-sky-400 font-medium"></span>
+                        </div>
+                    </div>
+                    
+                    <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3">Planetary Positions</h4>
+                    <div class="overflow-hidden rounded-lg border border-slate-700">
+                        <table class="w-full text-sm text-left text-gray-400">
+                            <thead class="bg-slate-700 text-gray-200 text-xs uppercase">
+                                <tr>
+                                    <th class="p-3">Planet</th>
+                                    <th class="p-3">Sign</th>
+                                    <th class="p-3 text-right">Degree</th>
+                                </tr>
+                            </thead>
+                            <tbody id="planet-table-body" class="divide-y divide-slate-700 bg-slate-800">
+                                </tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-6 flex gap-3">
+                        <button onclick="window.print()" class="flex-1 bg-slate-700 hover:bg-slate-600 py-3 rounded-lg text-white text-sm font-medium transition">Print</button>
+                        <button onclick="location.reload()" class="flex-1 bg-red-900/50 hover:bg-red-900/80 py-3 rounded-lg text-white text-sm font-medium transition border border-red-800/50">New Chart</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="src/js/cities.js"></script>
+    <script src="src/js/storage.js"></script>
+    <script src="src/js/engine.js"></script>
+    <script src="src/js/chartRenderer.js"></script>
+    <script src="src/js/app.js"></script>
+    
+    <script>
+        // Init Icons
+        if(window.lucide) lucide.createIcons();
+    </script>
+</body>
+</html>
